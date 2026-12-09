@@ -11,7 +11,7 @@ import {
 import { STORE_CONFIG, TOPPINGS, formatRupiah } from '../data/storeData'
 
 export default function OrderSection() {
-  const [quantity, setQuantity] = useState(1)
+  const [quantityInput, setQuantityInput] = useState('1')
   const [selectedToppings, setSelectedToppings] = useState([])
   const [customerName, setCustomerName] = useState('')
   const [notes, setNotes] = useState('')
@@ -22,10 +22,27 @@ export default function OrderSection() {
   const [errorMessage, setErrorMessage] = useState('')
   const [lastWhatsappUrl, setLastWhatsappUrl] = useState('')
 
+  const parsedQuantity = parseInt(quantityInput, 10)
+  const quantity = Number.isNaN(parsedQuantity) ? 0 : parsedQuantity
   const totalPrice = quantity * STORE_CONFIG.pricePerPie
 
   function handleQuantityChange(delta) {
-    setQuantity((prev) => Math.max(1, prev + delta))
+    const base = quantity >= 1 ? quantity : 1
+    const next = Math.max(1, base + delta)
+    setQuantityInput(String(next))
+    setErrorMessage('')
+  }
+
+  function handleQuantityInputChange(event) {
+    const digitsOnly = event.target.value.replace(/\D/g, '').replace(/^0+/, '')
+    setQuantityInput(digitsOnly)
+    setErrorMessage('')
+  }
+
+  function handleQuantityBlur() {
+    if (!quantityInput || quantity < 1) {
+      setQuantityInput('1')
+    }
   }
 
   function handleToggleTopping(toppingName) {
@@ -98,6 +115,11 @@ export default function OrderSection() {
   function handleSubmitOrder(event) {
     event.preventDefault()
     setErrorMessage('')
+
+    if (quantity < 1) {
+      setErrorMessage('Mohon masukkan jumlah pie buah minimal 1.')
+      return
+    }
 
     if (!customerName.trim()) {
       setErrorMessage('Mohon isi nama pemesan terlebih dahulu.')
@@ -181,7 +203,7 @@ export default function OrderSection() {
                   </span>
                 </div>
 
-                <div className="mt-3 inline-flex items-center rounded-2xl border border-[#EAE0D2] bg-[#FFFEFC] px-2 py-1.5">
+                <div className="mt-3 inline-flex items-center rounded-2xl border border-[#EAE0D2] bg-[#FFFEFC] px-2 py-1.5 focus-within:border-[#4A2B18]">
                   <button
                     type="button"
                     onClick={() => handleQuantityChange(-1)}
@@ -191,9 +213,16 @@ export default function OrderSection() {
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-16 text-center text-sm font-semibold text-[#3B2314]">
-                    {quantity}
-                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={quantityInput}
+                    onChange={handleQuantityInputChange}
+                    onBlur={handleQuantityBlur}
+                    aria-label="Jumlah pie buah"
+                    className="w-20 rounded-lg bg-transparent py-1 text-center text-sm font-semibold text-[#3B2314] focus:bg-[#FAF6F0] focus:outline-none"
+                  />
                   <button
                     type="button"
                     onClick={() => handleQuantityChange(1)}
